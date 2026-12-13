@@ -8,11 +8,15 @@ resting on it in bubbles.
 - **Pull back and let go** (anywhere in the sky works). When it **hits** something, you hear its sound again.
 - Only letters that are **still on the structure** have power. The others are decoys:
   they **boing** off a force field and can't break anything.
-- Knock a letter bubble off and you hear **that letter's sound**. It flies up into the word.
+- Knock a letter bubble off and it **shatters like glass** when it hits the ground. You hear
+  **that letter's sound** and it flies up into the word.
+- **Vowel super power:** double-tap while a vowel is flying (it sparkles) and it bursts into
+  three smaller bubbles. The pieces make no sound. A decoy vowel splits into three harmless boings.
 - Clear all three and the word is **spoken**, with stars.
 
-One perfect shot can bring the whole thing down, and that's allowed. The physics
-decides how many letters fall.
+Levels 1–2 are easy to clear in one shot. From level 3 on, the letters are spread
+over separate structures and protected by stone, so most need several shots. A
+one-shot clear is still possible (the physics decides), just rare.
 
 ## Run it
 
@@ -56,7 +60,7 @@ It drives the real game in headless Chrome:
 - **stability**: every structure stands with no shot fired.
 - **decoys**: decoys never wake or break anything.
 - **multishot**: repeated shots leave no stale bodies, and restart resets everything.
-- **solvability**: a sweep of 28 shots per level, counting hits and one-shot clears.
+- **solvability**: 128 shots per level (consonant, and vowel split mid-flight): hit %, one-shot clear %, and how often each letter was knocked off (every letter must be reachable).
 
 `tools/test/drive.mjs` also takes scripted mouse and touch steps (`TOUCH=1`
 emulates a touchscreen).

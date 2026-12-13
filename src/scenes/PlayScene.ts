@@ -34,13 +34,22 @@ interface Shot {
   valid: boolean;
   body: Body | null;
   view: BubbleView;
+  radius: number;
   age: number;
   calm: number;
   bounced: boolean;
   touched: boolean;
-  /** Its sound has been played on first impact. */
+  /** Its sound has been played on first impact (split pieces start silent). */
   said: boolean;
+  /** A flying vowel that hasn't touched anything yet can split once. */
+  canSplit: boolean;
 }
+
+/** Radius of each of the three pieces a vowel splits into. */
+const R_SPLIT = 27;
+/** Fan angle between split pieces (radians). */
+const SPLIT_FAN = 0.2;
+const DOUBLE_TAP_MS = 380;
 
 const BAY_X0 = 90, BAY_DX = 138, BAY_Y = 1005;
 const SETTLE_SPEED = 0.25;
@@ -59,8 +68,14 @@ export class PlayScene extends Phaser.Scene {
   private hud!: Hud;
   private targetViews: BubbleView[] = [];
   private bayViews: BubbleView[] = [];
-  private shotView!: BubbleView;
-  private shot: Shot | null = null;
+  /** [0] is the loaded/fired letter; [1],[2] are only used by a vowel split. */
+  private shotViews: BubbleView[] = [];
+  private get shotView() { return this.shotViews[0]; }
+  private shots: Shot[] = [];
+  /** Targets that touched the ground this step; shattered after the step (never mid-solve). */
+  private groundHits = new Set<number>();
+  private lastTap = 0;
+  private trailT = 0;
   private loadedIndex = -1;
   private acc = 0;
   private resolveTime = 0;
@@ -91,7 +106,7 @@ export class PlayScene extends Phaser.Scene {
     this.fx = new Effects(this);
     for (let i = 0; i < 3; i++) this.targetViews.push(new BubbleView(this, Z.targets));
     for (let i = 0; i < 5; i++) this.bayViews.push(new BubbleView(this, Z.bay));
-    this.shotView = new BubbleView(this, Z.shot);
+    for (let i = 0; i < 3; i++) this.shotViews.push(new BubbleView(this, Z.shot));
     this.structure = new Structure(this, this.fx);
     this.structure.onBreak = () => this.wakeAll();
     this.targets = new Targets(this, this.targetViews);
@@ -123,10 +138,12 @@ export class PlayScene extends Phaser.Scene {
     this.levelTimers = [];
     this.tweens.killAll();
     this.endLayer?.destroy(); this.endLayer = null;
-    this.removeShot();
-    this.shotView.setVisible(false);
+    for (const sh of [...this.shots]) this.removeShot(sh);
+    for (const v of this.shotViews) v.setVisible(false);
+    this.groundHits.clear();
     for (const f of this.flyers) f.destroy();
     this.flyers = [];
+    this.fx.clearTransient();
     this.sling.cancelAim(); this.sling.loaded = null; this.loadedIndex = -1;
     audio.stopVoice();
 
@@ -183,6 +200,11 @@ export class PlayScene extends Phaser.Scene {
 
   private onDown(p: Phaser.Input.Pointer) {
     const x = p.worldX, y = p.worldY;
+    if (this.phase === 'resolving') {
+      const now = this.time.now;
+      if (now - this.lastTap < DOUBLE_TAP_MS) { this.trySplit(); this.lastTap = 0; } else this.lastTap = now;
+      return;
+    }
     if (this.phase === 'idle' || this.phase === 'loaded') {
       const k = this.bayIndexAt(x, y);
       if (k >= 0) { this.select(k); return; }
@@ -251,17 +273,10 @@ export class PlayScene extends Phaser.Scene {
     const at = this.sling.pullPoint;
     this.sling.loaded = null;
     this.loadedIndex = -1;
-    const body = this.matter.add.circle(at.x, at.y, R_SHOT, {
-      ...SHOT_BODY, label: 'shot',
-      collisionFilter: valid
-        ? { category: CAT.SHOT, mask: CAT.GROUND | CAT.BLOCK | CAT.TARGET, group: 0 }
-        : { category: CAT.DECOY, mask: CAT.GROUND, group: 0 },
-    });
-    this.matter.body.setVelocity(body, { x: vx, y: vy });
     const view = this.shotView;
-    view.x = at.x; view.y = at.y; view.shadowY = GROUND_Y; view.squash = 0.75;
-    view.squashAngle = Math.atan2(vy, vx) + Math.PI / 2;
-    this.shot = { letter, valid, body, view, age: 0, calm: 0, bounced: false, touched: false, said: false };
+    const shot = this.spawnShot(letter, valid, view, at.x, at.y, vx, vy, R_SHOT);
+    shot.canSplit = isVowel(letter);
+    view.squash = 0.75;
     this.word.recordShot(letter, valid);
     if (valid) this.structure.armed = true;
     audio.launch();
@@ -269,21 +284,71 @@ export class PlayScene extends Phaser.Scene {
     const bv = this.bayViews[k];
     this.later(250, () => { bv.setVisible(true); bv.squash = 0.6; });
     this.phase = 'resolving';
+    this.lastTap = 0;
     this.resolveTime = 0; this.calmFor = 0; this.elimsThisShot = 0;
   }
 
-  private removeShot(withPop = false) {
-    const s = this.shot;
-    if (!s) return;
-    if (s.body) this.matter.world.remove(s.body);
+  private spawnShot(letter: string, valid: boolean, view: BubbleView, x: number, y: number, vx: number, vy: number, radius: number): Shot {
+    const body = this.matter.add.circle(x, y, radius, {
+      ...SHOT_BODY, label: 'shot',
+      collisionFilter: valid
+        ? { category: CAT.SHOT, mask: CAT.GROUND | CAT.BLOCK | CAT.TARGET, group: 0 }
+        : { category: CAT.DECOY, mask: CAT.GROUND, group: 0 },
+    });
+    this.matter.body.setVelocity(body, { x: vx, y: vy });
+    view.x = x; view.y = y; view.shadowY = GROUND_Y;
+    view.squashAngle = Math.atan2(vy, vx) + Math.PI / 2;
+    const shot: Shot = { letter, valid, body, view, radius, age: 0, calm: 0, bounced: false, touched: false, said: false, canSplit: false };
+    this.shots.push(shot);
+    return shot;
+  }
+
+  /**
+   * Vowel super power: double-tap while a vowel is still in the air and it
+   * bursts into three smaller bubbles fanning out. Decoy vowels split too
+   * (into three harmless boings). The pieces make no letter sound.
+   */
+  trySplit() {
+    const s = this.shots.find((sh) => sh.canSplit && sh.body && !sh.touched && !sh.bounced);
+    if (!s || !s.body) return false;
+    const { x, y } = s.body.position;
+    const v = s.body.velocity;
+    const speed = Math.hypot(v.x, v.y), ang = Math.atan2(v.y, v.x);
+    s.canSplit = false;
+    this.matter.world.remove(s.body);
     s.body = null;
-    this.shot = null;
+    this.shots = this.shots.filter((sh) => sh !== s);
+    for (let i = 0; i < 3; i++) {
+      const a = ang + (i - 1) * SPLIT_FAN;
+      const view = i === 0 ? s.view : this.shotViews[i].setLetter(s.letter, R_SPLIT).setDepth(Z.shot);
+      if (i === 0) view.radius = R_SPLIT;
+      // Offset sideways so the pieces don't start on top of each other.
+      const ox = -Math.sin(ang) * (i - 1) * (R_SPLIT * 1.2), oy = Math.cos(ang) * (i - 1) * (R_SPLIT * 1.2);
+      const child = this.spawnShot(s.letter, s.valid, view, x + ox, y + oy, Math.cos(a) * speed, Math.sin(a) * speed, R_SPLIT);
+      child.said = true; // the pieces say nothing
+      child.age = s.age;
+      view.flash = 1; view.squash = 0.7;
+    }
+    audio.split();
+    this.fx.sparkle(x, y, 14);
+    this.fx.dust(x, y, 'glass', 0.6);
+    return true;
+  }
+
+  private removeShot(sh: Shot, withPop = false) {
+    if (sh.body) this.matter.world.remove(sh.body);
+    sh.body = null;
+    this.shots = this.shots.filter((x) => x !== sh);
+    const v = sh.view;
     if (withPop) {
-      const v = s.view;
       audio.pop();
       this.fx.dust(v.x, v.y, 'glass', 0.5);
       this.tweens.add({ targets: v, pop: 1, duration: 320, onComplete: () => v.setVisible(false) });
-    } else s.view.setVisible(false);
+    } else v.setVisible(false);
+  }
+
+  private shotFor(body: Body): Shot | undefined {
+    return this.shots.find((sh) => sh.body === body);
   }
 
   // ------------------------------------------------------------------ physics
@@ -298,56 +363,58 @@ export class PlayScene extends Phaser.Scene {
       const A = (pair.bodyA.parent ?? pair.bodyA) as Body, B = (pair.bodyB.parent ?? pair.bodyB) as Body;
       const n = pair.collision.normal;
       const rel = Math.abs((A.velocity.x - B.velocity.x) * n.x + (A.velocity.y - B.velocity.y) * n.y);
-      const shotBody = this.shot?.body;
-      const isShotA = A === shotBody, isShotB = B === shotBody;
-      if ((isShotA || isShotB) && this.shot) {
-        const other = isShotA ? B : A;
-        this.sayImpact();
-        if (other.label === 'ground') { if (rel > 2) this.fx.landDust(this.shot.view.x); }
-        else if (!this.shot.touched) { this.shot.touched = true; this.wakeAll(); }
-        this.shot.view.squash = Math.max(0.72, 1 - rel * 0.02);
-        this.shot.view.squashAngle = Math.atan2(n.y, n.x) + Math.PI / 2;
+      const shA = this.shotFor(A), shB = this.shotFor(B);
+      for (const [sh, other] of [[shA, B], [shB, A]] as const) {
+        if (!sh) continue;
+        this.sayImpact(sh);
+        sh.canSplit = false;
+        if (other.label === 'ground') { if (rel > 2) this.fx.landDust(sh.view.x); }
+        else if (!sh.touched) { sh.touched = true; this.wakeAll(); }
+        sh.view.squash = Math.max(0.72, 1 - rel * 0.02);
+        sh.view.squashAngle = Math.atan2(n.y, n.x) + Math.PI / 2;
       }
       const blockA = (A as unknown as { blockRef?: Block }).blockRef, blockB = (B as unknown as { blockRef?: Block }).blockRef;
-      if (blockA) this.structure.impact(blockA, B, rel, isShotB && !!this.shot?.valid);
-      if (blockB) this.structure.impact(blockB, A, rel, isShotA && !!this.shot?.valid);
+      if (blockA) this.structure.impact(blockA, B, rel, !!shB?.valid);
+      if (blockB) this.structure.impact(blockB, A, rel, !!shA?.valid);
       const tA = (A as unknown as { targetId?: number }).targetId, tB = (B as unknown as { targetId?: number }).targetId;
-      if (tA !== undefined) this.targets.bumped(tA, n.x, n.y, rel);
-      if (tB !== undefined) this.targets.bumped(tB, n.x, n.y, rel);
+      if (tA !== undefined) { this.targets.bumped(tA, n.x, n.y, rel); if (B.label === 'ground') this.groundHits.add(tA); }
+      if (tB !== undefined) { this.targets.bumped(tB, n.x, n.y, rel); if (A.label === 'ground') this.groundHits.add(tB); }
     }
   }
 
   /** The projectile's own sound, once, on its first impact (anything: block, bubble, force field, ground). */
-  private sayImpact() {
-    const s = this.shot;
-    if (!s || s.said) return;
+  private sayImpact(s: Shot) {
+    if (s.said) return;
     s.said = true;
     audio.phoneme(s.letter);
   }
 
   /** Decoys pass through the solver; this bounces them off by hand, so they can never push anything. */
   private decoyStep() {
-    const s = this.shot;
-    if (!s || s.valid || !s.body) return;
     const others = [...this.structure.bodies(), ...this.targets.bodies()];
-    const hits = ML.Query.collides(s.body, others);
+    for (const s of this.shots) if (!s.valid && s.body) this.bounceDecoy(s, s.body, others);
+  }
+
+  private bounceDecoy(s: Shot, body: Body, others: Body[]) {
+    const hits = ML.Query.collides(body, others);
     for (const c of hits) {
-      const other = c.bodyA === s.body || c.bodyA.parent === s.body ? c.bodyB : c.bodyA;
+      const other = c.bodyA === body || c.bodyA.parent === body ? c.bodyB : c.bodyA;
       let nx = c.normal.x, ny = c.normal.y;
-      const ox = s.body.position.x - other.position.x, oy = s.body.position.y - other.position.y;
+      const ox = body.position.x - other.position.x, oy = body.position.y - other.position.y;
       if (nx * ox + ny * oy < 0) { nx = -nx; ny = -ny; }
-      const v = s.body.velocity;
+      const v = body.velocity;
       const vn = v.x * nx + v.y * ny;
-      this.matter.body.setPosition(s.body, { x: s.body.position.x + nx * (c.depth + 0.5), y: s.body.position.y + ny * (c.depth + 0.5) }, false);
+      this.matter.body.setPosition(body, { x: body.position.x + nx * (c.depth + 0.5), y: body.position.y + ny * (c.depth + 0.5) }, false);
       if (vn < 0) {
         const e = 0.75;
-        this.matter.body.setVelocity(s.body, { x: v.x - (1 + e) * vn * nx, y: v.y - (1 + e) * vn * ny });
+        this.matter.body.setVelocity(body, { x: v.x - (1 + e) * vn * nx, y: v.y - (1 + e) * vn * ny });
       }
       s.view.squash = 0.7; s.view.squashAngle = Math.atan2(ny, nx) + Math.PI / 2;
       if (!s.bounced) {
         s.bounced = true;
-        this.sayImpact();
-        const cx = s.body.position.x - nx * R_SHOT, cy = s.body.position.y - ny * R_SHOT;
+        s.canSplit = false;
+        this.sayImpact(s);
+        const cx = body.position.x - nx * s.radius, cy = body.position.y - ny * s.radius;
         audio.boing();
         this.fx.shield(cx, cy);
         this.fx.comic(cx, cy - 70, Phaser.Utils.Array.GetRandom(['BOING!', 'BOINK!', 'NOPE!', 'BOING!']), '#bfe9ff');
@@ -363,19 +430,22 @@ export class PlayScene extends Phaser.Scene {
     this.matter.world.step(STEP_MS);
     this.decoyStep();
 
+    // Letters that touched the ground shatter like glass.
+    for (const id of this.groundHits) this.eliminate(id, true);
+    this.groundHits.clear();
     for (const id of this.targets.step(dt)) this.eliminate(id);
 
-    const s = this.shot;
-    if (s?.body) {
+    for (const s of [...this.shots]) {
+      if (!s.body) continue;
       s.age += dt;
       const { x, y } = s.body.position;
       const out = x < -200 || x > W + 200 || y > H + 200;
       s.calm = s.body.speed < 0.35 ? s.calm + dt : 0;
-      const decoyDone = !s.valid && ((s.bounced && (y > GROUND_Y - R_SHOT - 6)) || s.age > 4);
-      if (out) this.removeShot(false);
+      const decoyDone = !s.valid && ((s.bounced && (y > GROUND_Y - s.radius - 6)) || s.age > 4);
+      if (out) this.removeShot(s, false);
       else if (s.calm > 0.7 || s.age > 8 || decoyDone) {
         if (!s.valid) audio.fizzle();
-        this.removeShot(true);
+        this.removeShot(s, true);
       }
     }
 
@@ -387,7 +457,7 @@ export class PlayScene extends Phaser.Scene {
         moving = Math.max(moving, b.speed, b.angularSpeed * 40);
       }
       this.calmFor = moving < SETTLE_SPEED ? this.calmFor + dt : 0;
-      if ((!this.shot && this.calmFor >= SETTLE_TIME) || this.resolveTime > RESOLVE_TIMEOUT) this.resolveShot();
+      if ((this.shots.length === 0 && this.calmFor >= SETTLE_TIME) || this.resolveTime > RESOLVE_TIMEOUT) this.resolveShot();
     }
   }
 
@@ -395,22 +465,28 @@ export class PlayScene extends Phaser.Scene {
   private resolveShot() {
     // Anything still in the air at timeout is judged where it lies.
     for (const id of this.targets.step(0)) this.eliminate(id);
-    if (this.shot) this.removeShot(true);
+    for (const sh of [...this.shots]) this.removeShot(sh, true);
     if (this.word.complete) return; // completion already under way
     this.phase = 'idle';
   }
 
-  private eliminate(id: number) {
+  private eliminate(id: number, shatter = false) {
     if (!this.word.setStatus(id, 'eliminated')) return;
     this.word.creditElimination();
     this.elimsThisShot++;
     const t = this.targets.list[id];
     const { x, y } = t.view;
     this.targets.detach(id);
-    audio.pop();
+    if (shatter) {
+      t.view.setVisible(false);
+      this.fx.bubbleShatter(x, y, isVowel(t.letter));
+      audio.bubbleBreak();
+    } else {
+      audio.pop();
+      this.fx.sparkle(x, y, 10);
+      this.tweens.add({ targets: t.view, pop: 1, duration: 360, onComplete: () => t.view.setVisible(false) });
+    }
     audio.phoneme(t.letter);
-    this.fx.sparkle(x, y, 10);
-    this.tweens.add({ targets: t.view, pop: 1, duration: 360, onComplete: () => t.view.setVisible(false) });
     // The letter flies up into its slot in the word.
     const flyer = this.add.image(x, y, glyphTexture(this, t.letter)).setScale((R_TARGET * 1.9) / 256).setDepth(Z.hud + 5);
     this.flyers.push(flyer);
@@ -422,8 +498,8 @@ export class PlayScene extends Phaser.Scene {
       onUpdate: (tw) => { const p = curve.getPoint(tw.getValue() ?? 0); flyer.setPosition(p.x, p.y); },
       onComplete: () => { flyer.destroy(); this.flyers = this.flyers.filter((f) => f !== flyer); this.hud.fillSlot(id); this.fx.sparkle(dest.x, dest.y, 6); },
     });
-    if (this.elimsThisShot === 2) this.fx.comic(W / 2, 300, 'Double!', '#ffd84a', 84);
-    if (this.elimsThisShot === 3) this.fx.comic(W / 2, 300, this.word.validShots === 1 ? 'ONE SHOT!' : 'Triple!', '#ff8fb8', 96);
+    if (this.elimsThisShot === 2) this.fx.comic(W / 2, 300, 'Double!', '#ffd84a', 84, undefined, true);
+    if (this.elimsThisShot === 3) this.fx.comic(W / 2, 300, this.word.validShots === 1 ? 'ONE SHOT!' : 'Triple!', '#ff8fb8', 96, undefined, true);
     this.refreshBay();
     if (this.word.complete) this.beginComplete();
   }
@@ -538,11 +614,16 @@ export class PlayScene extends Phaser.Scene {
     this.structure.sync();
     this.sling.update(dt);
     this.targets.sync(t, dt);
-    if (this.shot?.body) {
-      const b = this.shot.body;
-      this.shot.view.x = b.position.x; this.shot.view.y = b.position.y; this.shot.view.spin = -b.angle;
+    this.trailT += dt;
+    for (const sh of this.shots) {
+      if (!sh.body) continue;
+      const b = sh.body;
+      sh.view.x = b.position.x; sh.view.y = b.position.y; sh.view.spin = -b.angle;
+      // A vowel that can still split leaves a sparkle trail: "I have a power".
+      if (sh.canSplit && this.trailT > 0.045) this.fx.trail(b.position.x, b.position.y);
     }
-    this.shotView.update(t, dt);
+    if (this.trailT > 0.045) this.trailT = 0;
+    for (const v of this.shotViews) v.update(t, dt);
     for (const v of this.bayViews) v.update(t, dt);
     for (const [i, c] of this.clouds.entries()) {
       c.x += dt * (8 + i * 3);
@@ -562,14 +643,15 @@ export class PlayScene extends Phaser.Scene {
         eligible: this.word.bay.map((ch) => [ch, this.word.isEligible(ch)]),
         blocks: this.structure.blocks.length, broken: this.structure.blocks.filter((b) => b.broken).length,
         validShots: this.word.validShots, decoyShots: this.word.decoyShots, complete: this.word.complete,
-        shot: !!this.shot, stars: this.word.stars(),
+        shot: this.shots.length > 0, shots: this.shots.length, stars: this.word.stars(),
       }),
       audio,
       load: (i: number) => this.loadLevel(i),
+      split: () => this.trySplit(),
       selectLetter: (ch: string) => { const k = this.word.bay.indexOf(ch); if (k >= 0) this.select(k); return k; },
       /** Fire the loaded letter with a given pull (dx, dy back from the pouch). */
       shoot: (dx: number, dy: number) => {
-        this.sling.loaded = this.shotView; this.phase = 'aiming';
+        this.tweens.killTweensOf(this.shotView); this.sling.loaded = this.shotView; this.phase = 'aiming';
         this.sling.startAim(this.sling.rest.x, this.sling.rest.y); this.sling.moveAim(this.sling.rest.x + dx, this.sling.rest.y + dy);
         this.onUp();
       },

@@ -218,6 +218,20 @@ export class AudioManager {
     const g = this.ctx.createGain(); this.env(g, t, 0.55, 0.01, 0.55);
     o.connect(g).connect(this.sfxBus); o.start(t); lfo.start(t); o.stop(t + 0.62); lfo.stop(t + 0.62);
   }
+  /** A letter bubble hits the ground and breaks: glassy, but brighter than a glass block. */
+  bubbleBreak() {
+    if (!this.gate('bubbleBreak', 0.05)) return;
+    this.hiss('highpass', 6000, 3000, 0.8, 0.3, 0.4);
+    for (let i = 0; i < 7; i++) this.tone('sine', 3000 + Math.random() * 3500, 2600, 0.2 + Math.random() * 0.15, 0.1, i * 0.015);
+    this.tone('sine', 900, 1800, 0.06, 0.2);
+  }
+  /** Vowel super power: the bubble bursts into three. */
+  split() {
+    if (!this.gate('split', 0.2)) return;
+    this.tone('sine', 600, 1800, 0.12, 0.3);
+    this.tone('triangle', 900, 2400, 0.1, 0.18, 0.05);
+    this.hiss('bandpass', 2000, 6000, 2, 0.15, 0.25);
+  }
   pop() { if (!this.gate('pop', 0.04)) return; this.tone('sine', 500, 1500, 0.06, 0.35); this.hiss('highpass', 3000, 6000, 1, 0.04, 0.2); }
   fizzle() { if (!this.gate('fizzle', 0.1)) return; this.hiss('bandpass', 1400, 300, 2, 0.4, 0.25); this.tone('sine', 500, 180, 0.3, 0.15); }
   chime(i: number) { this.tone('sine', [523.25, 659.25, 783.99, 1046.5][i % 4], 0, 0, 0); }

@@ -16,6 +16,10 @@ export class Effects {
   private sparkles: Phaser.GameObjects.Particles.ParticleEmitter;
   private confetti: Phaser.GameObjects.Particles.ParticleEmitter;
 
+  /** Short-lived texts/rings; cleared on restart because killed tweens never reach onComplete. */
+  private transient = new Set<Phaser.GameObjects.GameObject>();
+  private banner: Phaser.GameObjects.Text | null = null;
+
   constructor(private scene: Phaser.Scene) {
     const debris = (key: string, extra: Phaser.Types.GameObjects.Particles.ParticleEmitterConfig = {}) =>
       scene.add.particles(0, 0, key, {
@@ -69,6 +73,35 @@ export class Effects {
 
   sparkle(x: number, y: number, n = 8) { this.sparkles.emitParticleAt(x, y, n); }
 
+  /** A target letter bubble hit the ground: it breaks like glass, in its own colour. */
+  bubbleShatter(x: number, y: number, vowel: boolean) {
+    const tint = vowel ? 0xff7a7a : 0x7ab8ff;
+    const ops = (this.shards as unknown as Ops).ops;
+    ops.angle.loadConfig({ angle: { min: 190, max: 350 } });
+    this.shards.setParticleTint(tint);
+    for (let i = 0; i < 16; i++) {
+      const a = Math.random() * Math.PI * 2, r = Math.random() * 40;
+      this.shards.emitParticleAt(x + Math.cos(a) * r, y + Math.sin(a) * r, 1);
+    }
+    this.shards.setParticleTint(0xffffff);
+    for (let i = 0; i < 8; i++) this.shards.emitParticleAt(x + (Math.random() - 0.5) * 60, y + (Math.random() - 0.5) * 60, 1);
+    ops.angle.loadConfig({ angle: { min: 200, max: 340 } });
+    this.sparkles.emitParticleAt(x, y, 10);
+    this.puffs.setParticleTint(0xeaf6ff);
+    this.puffs.emitParticleAt(x, y + 20, 4);
+    // A bright ring where it burst.
+    const g = this.track(this.scene.add.graphics().setDepth(Z.fx).setPosition(x, y));
+    const st = { r: 30, a: 1 };
+    this.scene.tweens.add({ targets: st, r: 90, a: 0, duration: 320, ease: 'Cubic.easeOut',
+      onUpdate: () => { g.clear(); g.lineStyle(6, tint, st.a); g.strokeCircle(0, 0, st.r); },
+      onComplete: () => g.destroy() });
+  }
+
+  /** Little sparkle behind a vowel that can still split. */
+  trail(x: number, y: number) {
+    this.sparkles.emitParticleAt(x + (Math.random() - 0.5) * 30, y + (Math.random() - 0.5) * 30, 1);
+  }
+
   celebrate() {
     for (let i = 0; i < 6; i++) {
       this.scene.time.delayedCall(i * 140, () => this.confetti.emitParticleAt(300 + Math.random() * 1320, 1100, 22));
@@ -76,18 +109,34 @@ export class Effects {
   }
 
   /** Comic word that pops up and floats away ("BOING!", "Double!"). */
-  comic(x: number, y: number, text: string, color = '#ffffff', size = 64, stroke = '#2b2140') {
+  comic(x: number, y: number, text: string, color = '#ffffff', size = 64, stroke = '#2b2140', isBanner = false) {
+    if (isBanner && this.banner) { this.banner.destroy(); this.transient.delete(this.banner); }
     const t = this.scene.add.text(x, y, text, {
       fontFamily: UI.font, fontSize: `${size}px`, fontStyle: '700', color, stroke, strokeThickness: size * 0.16,
     }).setOrigin(0.5).setDepth(Z.fx + 2).setScale(0.2).setAngle(Phaser.Math.Between(-10, 10));
     t.setShadow(0, 6, 'rgba(0,0,0,0.25)', 6, true, true);
+    this.transient.add(t);
+    if (isBanner) this.banner = t;
     this.scene.tweens.add({ targets: t, scale: 1, duration: 260, ease: 'Back.easeOut' });
-    this.scene.tweens.add({ targets: t, y: y - 90, alpha: 0, delay: 650, duration: 600, ease: 'Sine.easeIn', onComplete: () => t.destroy() });
+    this.scene.tweens.add({ targets: t, y: y - 90, alpha: 0, delay: 650, duration: 600, ease: 'Sine.easeIn', onComplete: () => { t.destroy(); this.transient.delete(t); if (this.banner === t) this.banner = null; } });
+  }
+
+  private track<T extends Phaser.GameObjects.GameObject>(o: T): T {
+    this.transient.add(o);
+    o.once('destroy', () => this.transient.delete(o));
+    return o;
+  }
+
+  /** Remove every short-lived effect object (level restart). */
+  clearTransient() {
+    for (const o of [...this.transient]) o.destroy();
+    this.transient.clear();
+    this.banner = null;
   }
 
   /** A shimmering ring where a decoy bounced off: "this letter has no power here". */
   shield(x: number, y: number) {
-    const g = this.scene.add.graphics().setDepth(Z.fx).setPosition(x, y);
+    const g = this.track(this.scene.add.graphics().setDepth(Z.fx).setPosition(x, y));
     const st = { r: 20, a: 0.9 };
     this.scene.tweens.add({
       targets: st, r: 120, a: 0, duration: 520, ease: 'Cubic.easeOut',
