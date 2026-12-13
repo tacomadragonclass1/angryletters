@@ -1,0 +1,700 @@
+{
+ "phonemes": {
+  "a": {
+   "file": "audio/phonemes/a.wav",
+   "sha": "e8eacf6cc943ad5c"
+  },
+  "b": {
+   "file": "audio/phonemes/b.wav",
+   "sha": "343a3b4420a98ec4"
+  },
+  "c": {
+   "file": "audio/phonemes/c.wav",
+   "sha": "33d6e55b534ee3b1"
+  },
+  "d": {
+   "file": "audio/phonemes/d.wav",
+   "sha": "272bd1e7b0c78628"
+  },
+  "e": {
+   "file": "audio/phonemes/e.wav",
+   "sha": "e8998c5d9d1a823e"
+  },
+  "f": {
+   "file": "audio/phonemes/f.wav",
+   "sha": "80efa9fc0a164b61"
+  },
+  "g": {
+   "file": "audio/phonemes/g.wav",
+   "sha": "3e7a90a3d466742f"
+  },
+  "h": {
+   "file": "audio/phonemes/h.wav",
+   "sha": "17d0a75c6bf70e07"
+  },
+  "i": {
+   "file": "audio/phonemes/i.wav",
+   "sha": "89c72d07fd05a782"
+  },
+  "j": {
+   "file": "audio/phonemes/j.wav",
+   "sha": "4b42cfe92d420bee"
+  },
+  "k": {
+   "file": "audio/phonemes/k.wav",
+   "sha": "33d6e55b534ee3b1"
+  },
+  "l": {
+   "file": "audio/phonemes/l.wav",
+   "sha": "aa7305c3cb9b2494"
+  },
+  "m": {
+   "file": "audio/phonemes/m.wav",
+   "sha": "5bd57fc552bd887f"
+  },
+  "n": {
+   "file": "audio/phonemes/n.wav",
+   "sha": "b86e5c5c348f4791"
+  },
+  "o": {
+   "file": "audio/phonemes/o.wav",
+   "sha": "4f2a3d7bea31182b"
+  },
+  "p": {
+   "file": "audio/phonemes/p.wav",
+   "sha": "5965e51fe89cc22e"
+  },
+  "q": {
+   "file": "audio/phonemes/q.wav",
+   "sha": "e2b9645487f50db2"
+  },
+  "r": {
+   "file": "audio/phonemes/r.wav",
+   "sha": "0d9f48d60b9b2d64"
+  },
+  "s": {
+   "file": "audio/phonemes/s.wav",
+   "sha": "a88a92692d94019b"
+  },
+  "t": {
+   "file": "audio/phonemes/t.wav",
+   "sha": "b0d02bc266e65b22"
+  },
+  "u": {
+   "file": "audio/phonemes/u.wav",
+   "sha": "36eb82aca90ad495"
+  },
+  "v": {
+   "file": "audio/phonemes/v.wav",
+   "sha": "366458059ff8ffe6"
+  },
+  "w": {
+   "file": "audio/phonemes/w.wav",
+   "sha": "67493c4ceb1cb57c"
+  },
+  "x": {
+   "file": "audio/phonemes/x.wav",
+   "sha": "b0829d276f1338e1"
+  },
+  "y": {
+   "file": "audio/phonemes/y.wav",
+   "sha": "3039f2c769f983d9"
+  },
+  "z": {
+   "file": "audio/phonemes/z.wav",
+   "sha": "c74514fc5fabab23"
+  }
+ },
+ "letterNames": {},
+ "words": {
+  "bad": {
+   "file": "audio/words/bad.mp3",
+   "sha": "c6c237d63ee98f82"
+  },
+  "bag": {
+   "file": "audio/words/bag.mp3",
+   "sha": "51a89e2d1b696358"
+  },
+  "bat": {
+   "file": "audio/words/bat.mp3",
+   "sha": "4b12e2ff9b2d41d2"
+  },
+  "bed": {
+   "file": "audio/words/bed.mp3",
+   "sha": "c68b83415b7dc6a4"
+  },
+  "beg": {
+   "file": "audio/words/beg.mp3",
+   "sha": "aba719a617e8e694"
+  },
+  "bet": {
+   "file": "audio/words/bet.mp3",
+   "sha": "e0a358adc3c6a7cb"
+  },
+  "big": {
+   "file": "audio/words/big.mp3",
+   "sha": "6df8af5b8f4b2c1e"
+  },
+  "bin": {
+   "file": "audio/words/bin.mp3",
+   "sha": "20037f9ecd57fc5d"
+  },
+  "bit": {
+   "file": "audio/words/bit.mp3",
+   "sha": "6b95665a01965e51"
+  },
+  "box": {
+   "file": "audio/words/box.mp3",
+   "sha": "600f19bed84f546f"
+  },
+  "bud": {
+   "file": "audio/words/bud.mp3",
+   "sha": "3e2bc21b929a5eea"
+  },
+  "bug": {
+   "file": "audio/words/bug.mp3",
+   "sha": "2b25cfd4ffac408a"
+  },
+  "bun": {
+   "file": "audio/words/bun.mp3",
+   "sha": "36ca779da3ff43c3"
+  },
+  "bus": {
+   "file": "audio/words/bus.mp3",
+   "sha": "558ed8585d1903d5"
+  },
+  "but": {
+   "file": "audio/words/but.mp3",
+   "sha": "471ca4777990fe93"
+  },
+  "can": {
+   "file": "audio/words/can.mp3",
+   "sha": "2a3e9b39b91bb55b"
+  },
+  "cap": {
+   "file": "audio/words/cap.mp3",
+   "sha": "032e8575fb4a94bd"
+  },
+  "cat": {
+   "file": "audio/words/cat.mp3",
+   "sha": "61b889f0519e62a4"
+  },
+  "cob": {
+   "file": "audio/words/cob.mp3",
+   "sha": "f681dc8f0eb6177e"
+  },
+  "cod": {
+   "file": "audio/words/cod.mp3",
+   "sha": "534be3c9339e861d"
+  },
+  "cop": {
+   "file": "audio/words/cop.mp3",
+   "sha": "c398d2db151bad9a"
+  },
+  "cot": {
+   "file": "audio/words/cot.mp3",
+   "sha": "ce32c49d42a79be5"
+  },
+  "cub": {
+   "file": "audio/words/cub.mp3",
+   "sha": "88e59300762d9cd2"
+  },
+  "cup": {
+   "file": "audio/words/cup.mp3",
+   "sha": "1e201083fb845c7a"
+  },
+  "cut": {
+   "file": "audio/words/cut.mp3",
+   "sha": "d18941164e575df1"
+  },
+  "dad": {
+   "file": "audio/words/dad.mp3",
+   "sha": "2662e2260af84368"
+  },
+  "den": {
+   "file": "audio/words/den.mp3",
+   "sha": "6ca43aaeb268302f"
+  },
+  "dig": {
+   "file": "audio/words/dig.mp3",
+   "sha": "a969244245c02398"
+  },
+  "dip": {
+   "file": "audio/words/dip.mp3",
+   "sha": "a60ac76090a6d687"
+  },
+  "dog": {
+   "file": "audio/words/dog.mp3",
+   "sha": "54351927946365db"
+  },
+  "dot": {
+   "file": "audio/words/dot.mp3",
+   "sha": "825a9cdcd307b566"
+  },
+  "dug": {
+   "file": "audio/words/dug.mp3",
+   "sha": "6412fab185be20fc"
+  },
+  "fan": {
+   "file": "audio/words/fan.mp3",
+   "sha": "138e83e00ad26a46"
+  },
+  "fed": {
+   "file": "audio/words/fed.mp3",
+   "sha": "39c1f9f9e034411f"
+  },
+  "fig": {
+   "file": "audio/words/fig.mp3",
+   "sha": "385d1d8303eeb23e"
+  },
+  "fin": {
+   "file": "audio/words/fin.mp3",
+   "sha": "e9e97a21bf2196fe"
+  },
+  "fit": {
+   "file": "audio/words/fit.mp3",
+   "sha": "b42f6379ba1a5e33"
+  },
+  "fix": {
+   "file": "audio/words/fix.mp3",
+   "sha": "dd0db7b8f7b06a16"
+  },
+  "fog": {
+   "file": "audio/words/fog.mp3",
+   "sha": "3a0aee94e4e377ce"
+  },
+  "fox": {
+   "file": "audio/words/fox.mp3",
+   "sha": "128be3d4bf6b658d"
+  },
+  "fun": {
+   "file": "audio/words/fun.mp3",
+   "sha": "68935dc9fea3d9d3"
+  },
+  "gas": {
+   "file": "audio/words/gas.mp3",
+   "sha": "6947b6d556f24716"
+  },
+  "get": {
+   "file": "audio/words/get.mp3",
+   "sha": "3d3e8341fbd7c9f8"
+  },
+  "gum": {
+   "file": "audio/words/gum.mp3",
+   "sha": "46da0a18434b7962"
+  },
+  "had": {
+   "file": "audio/words/had.mp3",
+   "sha": "d86f0b8fa7a89e9b"
+  },
+  "ham": {
+   "file": "audio/words/ham.mp3",
+   "sha": "9e7dd0be66bf083c"
+  },
+  "hen": {
+   "file": "audio/words/hen.mp3",
+   "sha": "08ddb2a8cfd215b7"
+  },
+  "hid": {
+   "file": "audio/words/hid.mp3",
+   "sha": "fc3eed44b95c1e58"
+  },
+  "hip": {
+   "file": "audio/words/hip.mp3",
+   "sha": "21da81a0bf8791ee"
+  },
+  "hit": {
+   "file": "audio/words/hit.mp3",
+   "sha": "6e2d34c37878db79"
+  },
+  "hog": {
+   "file": "audio/words/hog.mp3",
+   "sha": "c6440d49ef0493c7"
+  },
+  "hop": {
+   "file": "audio/words/hop.mp3",
+   "sha": "eed92593886bcd9a"
+  },
+  "hot": {
+   "file": "audio/words/hot.mp3",
+   "sha": "aa17e0e242e1897f"
+  },
+  "hug": {
+   "file": "audio/words/hug.mp3",
+   "sha": "9584e97694b9003c"
+  },
+  "hum": {
+   "file": "audio/words/hum.mp3",
+   "sha": "cf464f8a231696dc"
+  },
+  "hut": {
+   "file": "audio/words/hut.mp3",
+   "sha": "cde80cb4aaf18cb2"
+  },
+  "jam": {
+   "file": "audio/words/jam.mp3",
+   "sha": "d871dc01e84633ad"
+  },
+  "jet": {
+   "file": "audio/words/jet.mp3",
+   "sha": "e0a3742332707305"
+  },
+  "jig": {
+   "file": "audio/words/jig.mp3",
+   "sha": "d89fd1fe2141203e"
+  },
+  "job": {
+   "file": "audio/words/job.mp3",
+   "sha": "f74bd10b5850764c"
+  },
+  "jog": {
+   "file": "audio/words/jog.mp3",
+   "sha": "f39ad19dceec762c"
+  },
+  "jug": {
+   "file": "audio/words/jug.mp3",
+   "sha": "6e7879f91fe97563"
+  },
+  "kid": {
+   "file": "audio/words/kid.mp3",
+   "sha": "6f2bcd013b9c2118"
+  },
+  "kit": {
+   "file": "audio/words/kit.mp3",
+   "sha": "3fc2f317aaf5f9b2"
+  },
+  "lap": {
+   "file": "audio/words/lap.mp3",
+   "sha": "e514fb7803d11619"
+  },
+  "led": {
+   "file": "audio/words/led.mp3",
+   "sha": "f88921330d883cd0"
+  },
+  "leg": {
+   "file": "audio/words/leg.mp3",
+   "sha": "7afcdef72534f414"
+  },
+  "let": {
+   "file": "audio/words/let.mp3",
+   "sha": "fdd0c2a0ad208f80"
+  },
+  "lid": {
+   "file": "audio/words/lid.mp3",
+   "sha": "8d09377f1ac9dcad"
+  },
+  "lip": {
+   "file": "audio/words/lip.mp3",
+   "sha": "70029464d1a2d469"
+  },
+  "log": {
+   "file": "audio/words/log.mp3",
+   "sha": "a9cb1184971b07a8"
+  },
+  "lot": {
+   "file": "audio/words/lot.mp3",
+   "sha": "f40354b4d324bdad"
+  },
+  "mad": {
+   "file": "audio/words/mad.mp3",
+   "sha": "b1d5bc6b1fef3e97"
+  },
+  "man": {
+   "file": "audio/words/man.mp3",
+   "sha": "d7d906a3e9076901"
+  },
+  "map": {
+   "file": "audio/words/map.mp3",
+   "sha": "9fca4b823856248b"
+  },
+  "mat": {
+   "file": "audio/words/mat.mp3",
+   "sha": "f633c15ba6ea7601"
+  },
+  "men": {
+   "file": "audio/words/men.mp3",
+   "sha": "41a0e89a7c307143"
+  },
+  "met": {
+   "file": "audio/words/met.mp3",
+   "sha": "a2a59cd989137a9b"
+  },
+  "mix": {
+   "file": "audio/words/mix.mp3",
+   "sha": "4a84900c8db9e725"
+  },
+  "mop": {
+   "file": "audio/words/mop.mp3",
+   "sha": "e0c769a2379eb8e3"
+  },
+  "mud": {
+   "file": "audio/words/mud.mp3",
+   "sha": "603a4ca5d9996905"
+  },
+  "mug": {
+   "file": "audio/words/mug.mp3",
+   "sha": "55e53984c8e818b5"
+  },
+  "nap": {
+   "file": "audio/words/nap.mp3",
+   "sha": "475caef0b5bd6244"
+  },
+  "net": {
+   "file": "audio/words/net.mp3",
+   "sha": "3e8db3bcacf5720c"
+  },
+  "nod": {
+   "file": "audio/words/nod.mp3",
+   "sha": "a9940483c76170d7"
+  },
+  "not": {
+   "file": "audio/words/not.mp3",
+   "sha": "656a67a2b3012e52"
+  },
+  "nut": {
+   "file": "audio/words/nut.mp3",
+   "sha": "956b10689201ffc1"
+  },
+  "pad": {
+   "file": "audio/words/pad.mp3",
+   "sha": "12ad201186c91b5e"
+  },
+  "pan": {
+   "file": "audio/words/pan.mp3",
+   "sha": "ec76c2b73b7ad799"
+  },
+  "pat": {
+   "file": "audio/words/pat.mp3",
+   "sha": "06996c59560c8728"
+  },
+  "peg": {
+   "file": "audio/words/peg.mp3",
+   "sha": "7e0f6cbf053e13b1"
+  },
+  "pen": {
+   "file": "audio/words/pen.mp3",
+   "sha": "39e85a42931b127d"
+  },
+  "pet": {
+   "file": "audio/words/pet.mp3",
+   "sha": "40056a7b2307dcab"
+  },
+  "pig": {
+   "file": "audio/words/pig.mp3",
+   "sha": "218633e543b01c8e"
+  },
+  "pin": {
+   "file": "audio/words/pin.mp3",
+   "sha": "795f54ff2c15eab7"
+  },
+  "pit": {
+   "file": "audio/words/pit.mp3",
+   "sha": "aacd371e2e93a421"
+  },
+  "pop": {
+   "file": "audio/words/pop.mp3",
+   "sha": "374b940c79a39b44"
+  },
+  "pot": {
+   "file": "audio/words/pot.mp3",
+   "sha": "f9c7b0014ed642e2"
+  },
+  "pun": {
+   "file": "audio/words/pun.mp3",
+   "sha": "ced904546852cfe5"
+  },
+  "pup": {
+   "file": "audio/words/pup.mp3",
+   "sha": "563fc6efe8605dc0"
+  },
+  "rag": {
+   "file": "audio/words/rag.mp3",
+   "sha": "99ac979e3b2b9f04"
+  },
+  "ran": {
+   "file": "audio/words/ran.mp3",
+   "sha": "5dcde8f821a41c65"
+  },
+  "rap": {
+   "file": "audio/words/rap.mp3",
+   "sha": "248c7c474a9075fa"
+  },
+  "rat": {
+   "file": "audio/words/rat.mp3",
+   "sha": "0c811b8b8cc5990c"
+  },
+  "red": {
+   "file": "audio/words/red.mp3",
+   "sha": "b0d8728408801821"
+  },
+  "rid": {
+   "file": "audio/words/rid.mp3",
+   "sha": "34251b5e3f6a8d85"
+  },
+  "rip": {
+   "file": "audio/words/rip.mp3",
+   "sha": "7553a7184da488fd"
+  },
+  "rob": {
+   "file": "audio/words/rob.mp3",
+   "sha": "52e0f8e0cfb1c49c"
+  },
+  "rod": {
+   "file": "audio/words/rod.mp3",
+   "sha": "9e9e07504ccd95bd"
+  },
+  "rot": {
+   "file": "audio/words/rot.mp3",
+   "sha": "b35aaf01a1a9fc9f"
+  },
+  "rub": {
+   "file": "audio/words/rub.mp3",
+   "sha": "65ebb46f5e63edb1"
+  },
+  "rug": {
+   "file": "audio/words/rug.mp3",
+   "sha": "50117bb5d1108237"
+  },
+  "run": {
+   "file": "audio/words/run.mp3",
+   "sha": "40f8a8f251dc21b2"
+  },
+  "sad": {
+   "file": "audio/words/sad.mp3",
+   "sha": "7830debf321f3d96"
+  },
+  "sat": {
+   "file": "audio/words/sat.mp3",
+   "sha": "0e1afcd84865e27e"
+  },
+  "set": {
+   "file": "audio/words/set.mp3",
+   "sha": "37a65934a31f56ec"
+  },
+  "sip": {
+   "file": "audio/words/sip.mp3",
+   "sha": "eac1bc979c072a6a"
+  },
+  "sit": {
+   "file": "audio/words/sit.mp3",
+   "sha": "5e2d1a8c06d1d188"
+  },
+  "six": {
+   "file": "audio/words/six.mp3",
+   "sha": "7b96235c80239f5f"
+  },
+  "sob": {
+   "file": "audio/words/sob.mp3",
+   "sha": "cea7f5bf41cd4b01"
+  },
+  "sub": {
+   "file": "audio/words/sub.mp3",
+   "sha": "c3f39ce67d653d34"
+  },
+  "sum": {
+   "file": "audio/words/sum.mp3",
+   "sha": "e52d35de5c8345e1"
+  },
+  "sun": {
+   "file": "audio/words/sun.mp3",
+   "sha": "8502199d81a11015"
+  },
+  "tag": {
+   "file": "audio/words/tag.mp3",
+   "sha": "63b62ba03392bbea"
+  },
+  "tan": {
+   "file": "audio/words/tan.mp3",
+   "sha": "c6c95cbc1f0dd7da"
+  },
+  "tap": {
+   "file": "audio/words/tap.mp3",
+   "sha": "579fe05cdd052fc6"
+  },
+  "ten": {
+   "file": "audio/words/ten.mp3",
+   "sha": "1b797621923efaed"
+  },
+  "tin": {
+   "file": "audio/words/tin.mp3",
+   "sha": "e0db9a100276a291"
+  },
+  "tip": {
+   "file": "audio/words/tip.mp3",
+   "sha": "c55ec9fa356e5f35"
+  },
+  "top": {
+   "file": "audio/words/top.mp3",
+   "sha": "8e5a2a68c1280d66"
+  },
+  "tub": {
+   "file": "audio/words/tub.mp3",
+   "sha": "4669551aba734cdf"
+  },
+  "tug": {
+   "file": "audio/words/tug.mp3",
+   "sha": "36eb9c80cc64871f"
+  },
+  "van": {
+   "file": "audio/words/van.mp3",
+   "sha": "62c0c29ee0f23104"
+  },
+  "vet": {
+   "file": "audio/words/vet.mp3",
+   "sha": "11606f6d3070321c"
+  },
+  "wag": {
+   "file": "audio/words/wag.mp3",
+   "sha": "0672349a6ebc8b03"
+  },
+  "wax": {
+   "file": "audio/words/wax.mp3",
+   "sha": "96a3d5ea45c2d65b"
+  },
+  "web": {
+   "file": "audio/words/web.mp3",
+   "sha": "bb829fefb7625fdb"
+  },
+  "wed": {
+   "file": "audio/words/wed.mp3",
+   "sha": "87f277c967601bc8"
+  },
+  "wet": {
+   "file": "audio/words/wet.mp3",
+   "sha": "a6a353d8e727e1a6"
+  },
+  "wig": {
+   "file": "audio/words/wig.mp3",
+   "sha": "222e8db36c58d888"
+  },
+  "win": {
+   "file": "audio/words/win.mp3",
+   "sha": "1e59a62bd501a44b"
+  },
+  "yak": {
+   "file": "audio/words/yak.mp3",
+   "sha": "8d9f3ea20d603a82"
+  },
+  "yam": {
+   "file": "audio/words/yam.mp3",
+   "sha": "0133c10f567cc89c"
+  },
+  "yes": {
+   "file": "audio/words/yes.mp3",
+   "sha": "7ff9aa6aea11726a"
+  },
+  "yum": {
+   "file": "audio/words/yum.mp3",
+   "sha": "26d6cbb396d1436d"
+  },
+  "zip": {
+   "file": "audio/words/zip.mp3",
+   "sha": "0584cf28a9d8bbdc"
+  }
+ },
+ "sources": {
+  "phonemes": "cvcspacebattle/public/audio/phonemes (Pronunciation Studio, human)",
+  "words": "cvcspacebattle/public/audio/words (Amy A, Fish Audio Drama 3, ASR-checked + reviewed)",
+  "letterNames": "none approved yet; drop <letter>.wav or .mp3 into public/audio/letters"
+ }
+}

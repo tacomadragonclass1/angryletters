@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#7cc4ef" />
+  <title>Angry Letters</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #233a52; overflow: hidden; touch-action: none; }
+    #game { position: fixed; inset: 0; }
+    #rotate { display: none; position: fixed; inset: 0; background: #233a52; color: #fff;
+      font: 600 28px/1.4 system-ui, sans-serif; text-align: center; align-items: center; justify-content: center; padding: 24px; z-index: 5; }
+    @media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+  <div id="rotate">Turn your screen sideways to play ↻</div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
