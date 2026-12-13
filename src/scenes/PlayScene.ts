@@ -38,6 +38,8 @@ interface Shot {
   calm: number;
   bounced: boolean;
   touched: boolean;
+  /** Its sound has been played on first impact. */
+  said: boolean;
 }
 
 const BAY_X0 = 90, BAY_DX = 138, BAY_Y = 1005;
@@ -259,11 +261,10 @@ export class PlayScene extends Phaser.Scene {
     const view = this.shotView;
     view.x = at.x; view.y = at.y; view.shadowY = GROUND_Y; view.squash = 0.75;
     view.squashAngle = Math.atan2(vy, vx) + Math.PI / 2;
-    this.shot = { letter, valid, body, view, age: 0, calm: 0, bounced: false, touched: false };
+    this.shot = { letter, valid, body, view, age: 0, calm: 0, bounced: false, touched: false, said: false };
     this.word.recordShot(letter, valid);
     if (valid) this.structure.armed = true;
     audio.launch();
-    audio.letterName(letter, { interrupt: true });
     // Ammunition is never used up: the bay letter comes straight back.
     const bv = this.bayViews[k];
     this.later(250, () => { bv.setVisible(true); bv.squash = 0.6; });
@@ -301,6 +302,7 @@ export class PlayScene extends Phaser.Scene {
       const isShotA = A === shotBody, isShotB = B === shotBody;
       if ((isShotA || isShotB) && this.shot) {
         const other = isShotA ? B : A;
+        this.sayImpact();
         if (other.label === 'ground') { if (rel > 2) this.fx.landDust(this.shot.view.x); }
         else if (!this.shot.touched) { this.shot.touched = true; this.wakeAll(); }
         this.shot.view.squash = Math.max(0.72, 1 - rel * 0.02);
@@ -313,6 +315,14 @@ export class PlayScene extends Phaser.Scene {
       if (tA !== undefined) this.targets.bumped(tA, n.x, n.y, rel);
       if (tB !== undefined) this.targets.bumped(tB, n.x, n.y, rel);
     }
+  }
+
+  /** The projectile's own sound, once, on its first impact (anything: block, bubble, force field, ground). */
+  private sayImpact() {
+    const s = this.shot;
+    if (!s || s.said) return;
+    s.said = true;
+    audio.phoneme(s.letter);
   }
 
   /** Decoys pass through the solver; this bounces them off by hand, so they can never push anything. */
@@ -336,6 +346,7 @@ export class PlayScene extends Phaser.Scene {
       s.view.squash = 0.7; s.view.squashAngle = Math.atan2(ny, nx) + Math.PI / 2;
       if (!s.bounced) {
         s.bounced = true;
+        this.sayImpact();
         const cx = s.body.position.x - nx * R_SHOT, cy = s.body.position.y - ny * R_SHOT;
         audio.boing();
         this.fx.shield(cx, cy);
@@ -553,6 +564,7 @@ export class PlayScene extends Phaser.Scene {
         validShots: this.word.validShots, decoyShots: this.word.decoyShots, complete: this.word.complete,
         shot: !!this.shot, stars: this.word.stars(),
       }),
+      audio,
       load: (i: number) => this.loadLevel(i),
       selectLetter: (ch: string) => { const k = this.word.bay.indexOf(ch); if (k >= 0) this.select(k); return k; },
       /** Fire the loaded letter with a given pull (dx, dy back from the pouch). */

@@ -10,8 +10,6 @@ Sources (nothing here is synthesised):
   words     <- cvcspacebattle/public/audio/words/*.mp3
                "Amy A" voice (Fish Audio Drama 3), every take ASR-checked and
                hand-reviewed in that project. Only CVC words are imported.
-  letters   <- public/audio/letters/*.{wav,mp3} if present (letter NAMES).
-               No approved letter-name recordings exist yet; see docs/ASSETS.md.
 """
 import hashlib, json, re, shutil, sys
 from pathlib import Path
@@ -23,10 +21,9 @@ CVC = re.compile(r'^[bcdfghjklmnpqrstvwxyz][aeiou][bcdfghjklmnpqrstvwxyz]$')
 
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
 
-man = {'phonemes': {}, 'letterNames': {}, 'words': {}, 'sources': {
+man = {'phonemes': {}, 'words': {}, 'sources': {
     'phonemes': 'cvcspacebattle/public/audio/phonemes (Pronunciation Studio, human)',
     'words': 'cvcspacebattle/public/audio/words (Amy A, Fish Audio Drama 3, ASR-checked + reviewed)',
-    'letterNames': 'none approved yet; drop <letter>.wav or .mp3 into public/audio/letters',
 }}
 for p in sorted((SRC / 'public/audio/phonemes').glob('*.wav')):
     shutil.copy2(p, OUT / 'phonemes' / p.name)
@@ -35,8 +32,5 @@ for p in sorted((SRC / 'public/audio/words').glob('*.mp3')):
     if not CVC.match(p.stem) or p.stem in ('for',): continue  # r-controlled, not short vowel
     shutil.copy2(p, OUT / 'words' / p.name)
     man['words'][p.stem] = {'file': f'audio/words/{p.name}', 'sha': sha(p)}
-for p in sorted((OUT / 'letters').glob('*')):
-    if p.suffix in ('.wav', '.mp3', '.ogg'):
-        man['letterNames'][p.stem] = {'file': f'audio/letters/{p.name}', 'sha': sha(p)}
 (ROOT / 'public' / 'asset-manifest.json').write_text(json.dumps(man, indent=1) + '\n')
-print(len(man['phonemes']), 'phonemes,', len(man['words']), 'CVC words,', len(man['letterNames']), 'letter names')
+print(len(man['phonemes']), 'phonemes,', len(man['words']), 'CVC words')

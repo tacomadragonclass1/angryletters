@@ -1,7 +1,7 @@
 /**
  * All sound goes through here.
  *
- * VOICE (phonemes, letter names, whole words) are the project's real
+ * VOICE (letter phonemes and whole words) are the project's real
  * recordings, listed in public/asset-manifest.json. They are never
  * synthesised. Voice clips go through ONE queue, so two letter sounds can never
  * play over each other: a three-letter collapse is heard as /k/ … /a/ … /t/.
@@ -14,7 +14,6 @@
  */
 type Manifest = {
   phonemes: Record<string, { file: string }>;
-  letterNames: Record<string, { file: string }>;
   words: Record<string, { file: string }>;
 };
 
@@ -75,12 +74,11 @@ export class AudioManager {
     this.manifest = await res.json();
   }
 
-  hasLetterName(ch: string) { return !!this.manifest?.letterNames[ch]; }
   hasWord(w: string) { return !!this.manifest?.words[w]; }
 
-  private fileFor(kind: 'phoneme' | 'name' | 'word', key: string): string | null {
+  private fileFor(kind: 'phoneme' | 'word', key: string): string | null {
     const m = this.manifest; if (!m) return null;
-    const e = kind === 'phoneme' ? m.phonemes[key] : kind === 'name' ? m.letterNames[key] : m.words[key];
+    const e = kind === 'phoneme' ? m.phonemes[key] : m.words[key];
     return e ? e.file : null;
   }
 
@@ -96,12 +94,11 @@ export class AudioManager {
     return p;
   }
 
-  /** Preload every phoneme + letter name, and the given words. */
+  /** Preload every phoneme and the given words. */
   async preload(words: string[]) {
     const files: string[] = [];
     for (const ch of 'abcdefghijklmnopqrstuvwxyz') {
       const a = this.fileFor('phoneme', ch); if (a) files.push(a);
-      const b = this.fileFor('name', ch); if (b) files.push(b);
     }
     for (const w of words) { const f = this.fileFor('word', w); if (f) files.push(f); }
     await Promise.all(files.map((f) => this.load(f)));
@@ -113,7 +110,7 @@ export class AudioManager {
    * bay tap, so a fast tapper hears the letter they just touched, not a backlog).
    * Returns the ctx time at which the clip ends.
    */
-  private voice(kind: 'phoneme' | 'name' | 'word', key: string, opts: { interrupt?: boolean; delay?: number } = {}): number {
+  private voice(kind: 'phoneme' | 'word', key: string, opts: { interrupt?: boolean; delay?: number } = {}): number {
     const file = this.fileFor(kind, key);
     const buf = file ? this.buffers.get(file) : undefined;
     const now = this.ctx.currentTime;
@@ -140,7 +137,6 @@ export class AudioManager {
   }
 
   phoneme(ch: string, opts?: { interrupt?: boolean; delay?: number }) { return this.voice('phoneme', ch, opts); }
-  letterName(ch: string, opts?: { interrupt?: boolean }) { return this.voice('name', ch, opts); }
   word(w: string, opts?: { delay?: number }) { return this.voice('word', w, opts); }
   /** Seconds until the voice queue is empty. */
   voiceBusyFor() { return Math.max(0, this.voiceFree - this.ctx.currentTime); }

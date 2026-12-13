@@ -5,7 +5,7 @@ ammunition, and the target is a wobbly structure with a three-letter word
 resting on it in bubbles.
 
 - **Tap a letter** in the bay: it jumps into the slingshot and you hear its **sound** (/k/).
-- **Pull back and let go** (anywhere in the sky works): you hear its **name** as it flies.
+- **Pull back and let go** (anywhere in the sky works). When it **hits** something, you hear its sound again.
 - Only letters that are **still on the structure** have power. The others are decoys:
   they **boing** off a force field and can't break anything.
 - Knock a letter bubble off and you hear **that letter's sound**. It flies up into the word.

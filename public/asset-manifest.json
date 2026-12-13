@@ -105,7 +105,6 @@
    "sha": "c74514fc5fabab23"
   }
  },
- "letterNames": {},
  "words": {
   "bad": {
    "file": "audio/words/bad.mp3",
@@ -694,7 +693,6 @@
  },
  "sources": {
   "phonemes": "cvcspacebattle/public/audio/phonemes (Pronunciation Studio, human)",
-  "words": "cvcspacebattle/public/audio/words (Amy A, Fish Audio Drama 3, ASR-checked + reviewed)",
-  "letterNames": "none approved yet; drop <letter>.wav or .mp3 into public/audio/letters"
+  "words": "cvcspacebattle/public/audio/words (Amy A, Fish Audio Drama 3, ASR-checked + reviewed)"
  }
 }
