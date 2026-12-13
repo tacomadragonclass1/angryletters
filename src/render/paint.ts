@@ -38,6 +38,25 @@ function add(scene: Phaser.Scene, key: string, c: HTMLCanvasElement) {
   scene.textures.addCanvas(key, c);
 }
 
+// ------------------------------------------------------------------ painted material art
+
+/** Hand-painted material swatches (Krea 2 renders, public/art). Optional: without them blocks are fully procedural. */
+const matArt: { wood?: CanvasImageSource & { width: number; height: number }; stone?: CanvasImageSource & { width: number; height: number } } = {};
+export function setMaterialArt(scene: Phaser.Scene) {
+  for (const k of ['wood', 'stone'] as const) {
+    if (scene.textures.exists(`art_${k}`)) matArt[k] = scene.textures.get(`art_${k}`).getSourceImage() as HTMLImageElement;
+  }
+}
+
+/** Fill the current clip with a region of a painted swatch, at `scale` (smaller = finer grain). */
+function swatch(g: CanvasRenderingContext2D, img: NonNullable<typeof matArt.wood>, w: number, h: number, R: () => number, scale: number, alpha = 1) {
+  const sw = Math.min(img.width, w / scale), sh = Math.min(img.height, h / scale);
+  const sx = R() * Math.max(0, img.width - sw), sy = R() * Math.max(0, img.height - sh);
+  g.save(); g.globalAlpha = alpha;
+  g.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+  g.restore();
+}
+
 // ------------------------------------------------------------------ wood
 
 /** A plank painted with its long axis horizontal, 'len' × 'th'. */
@@ -48,8 +67,16 @@ function plank(g: CanvasRenderingContext2D, len: number, th: number, R: () => nu
   const grad = g.createLinearGradient(0, 0, 0, th);
   grad.addColorStop(0, '#e7a865'); grad.addColorStop(0.45, '#c98446'); grad.addColorStop(1, '#a25f2e');
   g.fillStyle = grad; g.fillRect(0, 0, len, th);
+  const painted = !!matArt.wood;
+  if (painted) {
+    swatch(g, matArt.wood!, len, th, R, 0.55);
+    // Re-light the swatch so every plank reads as a rounded solid: warm top, deep bottom.
+    const form = g.createLinearGradient(0, 0, 0, th);
+    form.addColorStop(0, 'rgba(255,220,160,0.25)'); form.addColorStop(0.5, 'rgba(255,220,160,0)'); form.addColorStop(1, 'rgba(70,30,8,0.35)');
+    g.fillStyle = form; g.fillRect(0, 0, len, th);
+  }
   // Grain: long wavy strokes with varying weight.
-  const lines = Math.max(3, Math.round(th / 5));
+  const lines = painted ? 0 : Math.max(3, Math.round(th / 5));
   for (let i = 0; i < lines; i++) {
     const y0 = (i + 0.5 + (R() - 0.5) * 0.6) * (th / lines);
     const f = 0.006 + R() * 0.01, ph = R() * 6, amp = 1 + R() * 2.2;
@@ -62,7 +89,7 @@ function plank(g: CanvasRenderingContext2D, len: number, th: number, R: () => nu
     g.lineWidth = 0.8 + R() * 1.8; g.stroke();
   }
   // Knots.
-  const knots = len > 110 ? 1 + (R() > 0.6 ? 1 : 0) : 0;
+  const knots = !painted && len > 110 ? 1 + (R() > 0.6 ? 1 : 0) : 0;
   for (let k = 0; k < knots; k++) {
     const kx = len * (0.2 + R() * 0.6), ky = th * (0.35 + R() * 0.3), kr = Math.min(th * 0.28, 9);
     for (let ring = 3; ring >= 1; ring--) {
@@ -95,6 +122,13 @@ function crate(g: CanvasRenderingContext2D, w: number, h: number, R: () => numbe
   const grad = g.createLinearGradient(0, 0, w, h);
   grad.addColorStop(0, '#b8743d'); grad.addColorStop(1, '#8c4f25');
   g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  if (matArt.wood) {
+    // Vertical boards: draw the swatch rotated, then darken (it's the inside of the crate).
+    g.save(); g.translate(w, 0); g.rotate(Math.PI / 2);
+    swatch(g, matArt.wood, h, w, R, 0.55);
+    g.restore();
+    g.fillStyle = 'rgba(60,25,5,0.35)'; g.fillRect(0, 0, w, h);
+  }
   const boards = Math.max(2, Math.round(w / 28));
   for (let i = 1; i < boards; i++) {
     const x = (i * w) / boards;
@@ -148,8 +182,14 @@ function stone(g: CanvasRenderingContext2D, w: number, h: number, R: () => numbe
   const grad = g.createLinearGradient(0, 0, w * 0.4, h);
   grad.addColorStop(0, '#c3c9d1'); grad.addColorStop(0.5, '#9aa2ad'); grad.addColorStop(1, '#78808c');
   g.fillStyle = grad; g.fillRect(0, 0, w, h);
+  if (matArt.stone) {
+    swatch(g, matArt.stone, w, h, R, 0.7, 0.92);
+    const form = g.createLinearGradient(0, 0, w * 0.4, h);
+    form.addColorStop(0, 'rgba(255,255,255,0.18)'); form.addColorStop(1, 'rgba(20,28,40,0.28)');
+    g.fillStyle = form; g.fillRect(0, 0, w, h);
+  }
   // Mottling.
-  for (let i = 0; i < (w * h) / 140; i++) {
+  for (let i = 0; i < (matArt.stone ? 0 : (w * h) / 140); i++) {
     const x = R() * w, y = R() * h, r = 2 + R() * 9;
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
     g.fillStyle = R() > 0.5 ? `rgba(255,255,255,${0.04 + R() * 0.06})` : `rgba(40,48,60,${0.04 + R() * 0.07})`;
@@ -422,6 +462,66 @@ function tree(g: CanvasRenderingContext2D, x: number, y: number, s: number, R: (
   void R;
 }
 
+export const WORLDS = ['meadow', 'seaside', 'alpine'] as const;
+export type World = typeof WORLDS[number];
+
+const GROUND_PALETTE: Record<World, { soil: string[]; speck: string[]; lip: string[]; tufts: string[]; tuftN: number; dots: string[]; dotN: number }> = {
+  meadow:  { soil: ['#8c5b34', '#7a4c2b', '#5a361f'], speck: ['rgba(170,125,85,0.45)', 'rgba(50,28,14,0.35)'], lip: ['#8fd35f', '#4e9a3a'], tufts: ['#6fbf4a', '#9ad968'], tuftN: 520, dots: ['#ffffff', '#ffd84a', '#ff9ec4', '#b9a6ff'], dotN: 40 },
+  seaside: { soil: ['#e2bd82', '#cfa266', '#a97c48'], speck: ['rgba(255,240,210,0.5)', 'rgba(120,85,45,0.3)'], lip: ['#f6e0a8', '#e8c98a'], tufts: ['#a7c464', '#c9da86'], tuftN: 140, dots: ['#ffffff', '#f7b8a8', '#ffe2b8'], dotN: 30 },
+  alpine:  { soil: ['#7a5a42', '#62483a', '#43322a'], speck: ['rgba(190,170,150,0.4)', 'rgba(30,22,18,0.35)'], lip: ['#7cc457', '#3f8a3c'], tufts: ['#5aa444', '#8ccc63'], tuftN: 560, dots: ['#ffffff', '#c7b6ff', '#ffe27a'], dotN: 26 },
+};
+
+/**
+ * The ground band (grass lip + soil) in front of the backdrop. Its top edge is
+ * exactly GROUND_Y, the physics ground, so it stays procedural even over a
+ * painted backdrop. Drawn with its top 40 px above GROUND_Y.
+ */
+export function paintGround(scene: Phaser.Scene, world: World) {
+  const P = GROUND_PALETTE[world];
+  const top = GROUND_Y - 40, h = H - top;
+  const { c, g } = canvas(W, h);
+  const R = rng(hashStr(world) + 5);
+  g.translate(0, -top);
+  const soil = g.createLinearGradient(0, GROUND_Y, 0, H);
+  soil.addColorStop(0, P.soil[0]); soil.addColorStop(0.25, P.soil[1]); soil.addColorStop(1, P.soil[2]);
+  g.fillStyle = soil; g.fillRect(0, GROUND_Y + 10, W, H - GROUND_Y);
+  for (let i = 0; i < 260; i++) {
+    const x = R() * W, y = GROUND_Y + 30 + R() * (H - GROUND_Y - 30), r = 2 + R() * 6;
+    g.beginPath(); g.ellipse(x, y, r * 1.4, r, 0, 0, Math.PI * 2);
+    g.fillStyle = R() > 0.5 ? P.speck[0] : P.speck[1]; g.fill();
+  }
+  const lip = g.createLinearGradient(0, GROUND_Y - 14, 0, GROUND_Y + 24);
+  lip.addColorStop(0, P.lip[0]); lip.addColorStop(1, P.lip[1]);
+  g.fillStyle = lip;
+  g.beginPath(); g.moveTo(0, GROUND_Y + 22);
+  for (let x = 0; x <= W; x += 14) g.lineTo(x, GROUND_Y + 18 + Math.sin(x * 0.07) * 4 + R() * 5);
+  g.lineTo(W, GROUND_Y - 4); g.lineTo(0, GROUND_Y - 4); g.closePath(); g.fill();
+  g.fillRect(0, GROUND_Y - 4, W, 6);
+  for (let i = 0; i < P.tuftN; i++) {
+    const x = R() * W, th = (world === 'seaside' ? 14 : 8) + R() * 18, lean = (R() - 0.5) * 10;
+    g.beginPath(); g.moveTo(x - 3, GROUND_Y + 2); g.quadraticCurveTo(x + lean * 0.4, GROUND_Y - th * 0.5, x + lean, GROUND_Y - th); g.quadraticCurveTo(x + 1, GROUND_Y - th * 0.4, x + 3, GROUND_Y + 2);
+    g.fillStyle = R() > 0.5 ? P.tufts[0] : P.tufts[1]; g.fill();
+  }
+  for (let i = 0; i < P.dotN; i++) {
+    const x = R() * W, y = GROUND_Y - 4 - R() * 8;
+    const col = P.dots[Math.floor(R() * P.dots.length)];
+    if (world === 'seaside') {
+      // shells
+      g.beginPath(); g.ellipse(x, y + 10, 5, 3.5, 0, Math.PI, 0); g.fillStyle = col; g.fill();
+      g.strokeStyle = 'rgba(150,100,70,0.6)'; g.lineWidth = 1; g.stroke();
+      continue;
+    }
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; g.beginPath(); g.arc(x + Math.cos(a) * 3.2, y + Math.sin(a) * 3.2, 2.6, 0, Math.PI * 2); g.fillStyle = col; g.fill(); }
+    g.beginPath(); g.arc(x, y, 2, 0, Math.PI * 2); g.fillStyle = '#f2a23a'; g.fill();
+  }
+  add(scene, `ground_${world}`, c);
+}
+
+/** Painted backdrop for a world if its art loaded, otherwise the procedural one. */
+export function backdropKey(scene: Phaser.Scene, world: World) {
+  return scene.textures.exists(`art_bg_${world}`) ? `art_bg_${world}` : 'backdrop';
+}
+
 /** The whole static backdrop, painted once at world size. */
 export function paintBackdrop(scene: Phaser.Scene) {
   const { c, g } = canvas(W, H);
@@ -484,35 +584,6 @@ export function paintBackdrop(scene: Phaser.Scene) {
     for (let k = 0; k < 4; k++) { const a = 0.4 + (k * Math.PI) / 2; g.beginPath(); g.moveTo(x, y - 74); g.lineTo(x + Math.cos(a) * 44, y - 74 + Math.sin(a) * 44); g.stroke(); }
   }
 
-  // Ground: grass lip + soil band.
-  const soil = g.createLinearGradient(0, GROUND_Y, 0, H);
-  soil.addColorStop(0, '#8c5b34'); soil.addColorStop(0.25, '#7a4c2b'); soil.addColorStop(1, '#5a361f');
-  g.fillStyle = soil; g.fillRect(0, GROUND_Y + 10, W, H - GROUND_Y);
-  for (let i = 0; i < 260; i++) {
-    const x = R() * W, y = GROUND_Y + 30 + R() * (H - GROUND_Y - 30), r = 2 + R() * 6;
-    g.beginPath(); g.ellipse(x, y, r * 1.4, r, 0, 0, Math.PI * 2);
-    g.fillStyle = R() > 0.5 ? 'rgba(170,125,85,0.45)' : 'rgba(50,28,14,0.35)'; g.fill();
-  }
-  const grass = g.createLinearGradient(0, GROUND_Y - 14, 0, GROUND_Y + 24);
-  grass.addColorStop(0, '#8fd35f'); grass.addColorStop(1, '#4e9a3a');
-  g.fillStyle = grass;
-  g.beginPath(); g.moveTo(0, GROUND_Y + 22);
-  for (let x = 0; x <= W; x += 14) g.lineTo(x, GROUND_Y + 18 + Math.sin(x * 0.07) * 4 + R() * 5);
-  g.lineTo(W, GROUND_Y - 4); g.lineTo(0, GROUND_Y - 4); g.closePath(); g.fill();
-  g.fillRect(0, GROUND_Y - 4, W, 6);
-  // Tufts.
-  for (let i = 0; i < 520; i++) {
-    const x = R() * W, h = 8 + R() * 18, lean = (R() - 0.5) * 10;
-    g.beginPath(); g.moveTo(x - 3, GROUND_Y + 2); g.quadraticCurveTo(x + lean * 0.4, GROUND_Y - h * 0.5, x + lean, GROUND_Y - h); g.quadraticCurveTo(x + 1, GROUND_Y - h * 0.4, x + 3, GROUND_Y + 2);
-    g.fillStyle = R() > 0.5 ? '#6fbf4a' : '#9ad968'; g.fill();
-  }
-  // Flowers.
-  for (let i = 0; i < 40; i++) {
-    const x = R() * W, y = GROUND_Y - 4 - R() * 8;
-    const col = ['#ffffff', '#ffd84a', '#ff9ec4', '#b9a6ff'][Math.floor(R() * 4)];
-    for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; g.beginPath(); g.arc(x + Math.cos(a) * 3.2, y + Math.sin(a) * 3.2, 2.6, 0, Math.PI * 2); g.fillStyle = col; g.fill(); }
-    g.beginPath(); g.arc(x, y, 2, 0, Math.PI * 2); g.fillStyle = '#f2a23a'; g.fill();
-  }
   add(scene, 'backdrop', c);
 
   // Clouds, separate so they can drift.

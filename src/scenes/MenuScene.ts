@@ -7,6 +7,8 @@ import { W, Z, UI, isVowel } from '../config';
 import { LEVELS } from '../data/levels';
 import { Progress } from '../logic/Progress';
 import { BubbleView } from '../render/BubbleView';
+import { backdropKey } from '../render/paint';
+import { GROUND_Y } from '../config';
 import { audio } from '../audio/AudioManager';
 
 export class MenuScene extends Phaser.Scene {
@@ -17,8 +19,11 @@ export class MenuScene extends Phaser.Scene {
 
   create() {
     this.bubbles = [];
-    this.add.image(0, 0, 'backdrop').setOrigin(0).setDepth(Z.sky);
-    this.clouds = [0, 1, 2].map((k, i) => this.add.image(300 + i * 640, 120 + (i % 2) * 90, `cloud${k}`).setDepth(Z.clouds));
+    const key = backdropKey(this, 'meadow');
+    const bg = this.add.image(0, 0, key).setOrigin(0).setDepth(Z.sky);
+    if (key !== 'backdrop') bg.setDisplaySize(1920, 1920 * bg.height / bg.width);
+    this.add.image(0, GROUND_Y - 40, 'ground_meadow').setOrigin(0).setDepth(Z.ground);
+    this.clouds = key === 'backdrop' ? [0, 1, 2].map((k, i) => this.add.image(300 + i * 640, 120 + (i % 2) * 90, `cloud${k}`).setDepth(Z.clouds)) : [];
     this.add.rectangle(W / 2, 540, W, 1080, 0x1b2440, 0.18).setDepth(Z.hills);
 
     // Title: "ANGRY" in chunky type, "LETTERS" as bubble letters.

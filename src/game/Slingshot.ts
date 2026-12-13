@@ -14,6 +14,24 @@ import { audio } from '../audio/AudioManager';
 
 const TEX_W = 200, TEX_H = 300;
 
+/** public/art/slingshot.json: points in the painted image's pixels. */
+interface SlingMeta {
+  rest: { x: number; y: number };
+  tipFront: { x: number; y: number };
+  tipBack: { x: number; y: number };
+  /** Polygon around the front (left) arm; it is drawn over the loaded letter. */
+  frontArm: [number, number][];
+}
+
+function makeFrontArm(scene: Phaser.Scene, img: HTMLImageElement, poly: [number, number][]) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d')!;
+  g.beginPath(); poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath();
+  g.clip(); g.drawImage(img, 0, 0);
+  scene.textures.addCanvas('art_sling_front', c);
+}
+
 export class Slingshot {
   readonly rest = { x: SLING.x, y: SLING.y };
   readonly back: Phaser.GameObjects.Image;
@@ -32,11 +50,24 @@ export class Slingshot {
   loaded: BubbleView | null = null;
 
   constructor(scene: Phaser.Scene) {
-    const ox = SLING_TIPS.rest.x / TEX_W, oy = SLING_TIPS.rest.y / TEX_H;
-    this.back = scene.add.image(SLING.x, SLING.y, 'slingBack').setOrigin(ox, oy).setDepth(Z.slingBack);
-    this.front = scene.add.image(SLING.x, SLING.y, 'slingFront').setOrigin(ox, oy).setDepth(Z.slingFront);
-    this.tipFront = { x: SLING.x + SLING_TIPS.front.x - SLING_TIPS.rest.x, y: SLING.y + SLING_TIPS.front.y - SLING_TIPS.rest.y };
-    this.tipBack = { x: SLING.x + SLING_TIPS.back.x - SLING_TIPS.rest.x, y: SLING.y + SLING_TIPS.back.y - SLING_TIPS.rest.y };
+    const meta = scene.cache.json.get('art_sling_meta') as SlingMeta | undefined;
+    if (meta && scene.textures.exists('art_sling')) {
+      // Painted slingshot: scale so the pouch rest point sits at SLING and the base on the ground.
+      const img = scene.textures.get('art_sling').getSourceImage() as HTMLImageElement;
+      const k = (SLING.baseY + 8 - SLING.y) / (img.height - meta.rest.y);
+      const ox = meta.rest.x / img.width, oy = meta.rest.y / img.height;
+      if (!scene.textures.exists('art_sling_front')) makeFrontArm(scene, img, meta.frontArm);
+      this.back = scene.add.image(SLING.x, SLING.y, 'art_sling').setOrigin(ox, oy).setScale(k).setDepth(Z.slingBack);
+      this.front = scene.add.image(SLING.x, SLING.y, 'art_sling_front').setOrigin(ox, oy).setScale(k).setDepth(Z.slingFront);
+      this.tipFront = { x: SLING.x + (meta.tipFront.x - meta.rest.x) * k, y: SLING.y + (meta.tipFront.y - meta.rest.y) * k };
+      this.tipBack = { x: SLING.x + (meta.tipBack.x - meta.rest.x) * k, y: SLING.y + (meta.tipBack.y - meta.rest.y) * k };
+    } else {
+      const ox = SLING_TIPS.rest.x / TEX_W, oy = SLING_TIPS.rest.y / TEX_H;
+      this.back = scene.add.image(SLING.x, SLING.y, 'slingBack').setOrigin(ox, oy).setDepth(Z.slingBack);
+      this.front = scene.add.image(SLING.x, SLING.y, 'slingFront').setOrigin(ox, oy).setDepth(Z.slingFront);
+      this.tipFront = { x: SLING.x + SLING_TIPS.front.x - SLING_TIPS.rest.x, y: SLING.y + SLING_TIPS.front.y - SLING_TIPS.rest.y };
+      this.tipBack = { x: SLING.x + SLING_TIPS.back.x - SLING_TIPS.rest.x, y: SLING.y + SLING_TIPS.back.y - SLING_TIPS.rest.y };
+    }
     this.bandsBack = scene.add.graphics().setDepth(Z.slingBack + 0.5);
     this.bandsFront = scene.add.graphics().setDepth(Z.bands);
     this.dots = scene.add.graphics().setDepth(Z.preview);

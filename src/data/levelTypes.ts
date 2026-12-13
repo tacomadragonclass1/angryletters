@@ -8,7 +8,7 @@
  * Targets are authored by the point their bubble rests on (bottom of bubble).
  */
 import { GROUND_Y, R_TARGET } from '../config';
-import type { MaterialName } from '../render/paint';
+import type { MaterialName, World } from '../render/paint';
 
 export interface BlockDef {
   m: MaterialName;
@@ -30,6 +30,8 @@ export interface LevelDef {
   id: string;
   /** Short fun name shown on the level card. */
   name: string;
+  /** Scenery. Default: meadow for levels 1-4, seaside 5-8, alpine 9-12. */
+  world?: World;
   word: string;
   decoys: [string, string];
   /** Bay order; defaults to a fixed shuffle of word letters + decoys. */

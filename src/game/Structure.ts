@@ -127,6 +127,8 @@ export class Structure {
     this.scene.matter.world.remove(block.body);
     this.fx.shatter(x, y, block.def.w, block.def.h, block.body.angle, block.mat, v.x, v.y);
     audio.breakSound(block.mat);
+    const big = (block.def.w * block.def.h) / 8000;
+    this.scene.cameras.main.shake(110 + Math.min(150, big * 60), Math.min(0.007, 0.0015 + big * 0.002));
     block.image.destroy();
     this.onBreak(block);
   }

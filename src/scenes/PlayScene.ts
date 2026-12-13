@@ -17,7 +17,8 @@ import { SHOT_BODY } from '../data/materials';
 import { WordState } from '../logic/WordState';
 import { audio } from '../audio/AudioManager';
 import { BubbleView } from '../render/BubbleView';
-import { glyphTexture } from '../render/paint';
+import { glyphTexture, backdropKey, WORLDS, type World } from '../render/paint';
+import { Mascot } from '../game/Mascot';
 import { Structure, type Block } from '../game/Structure';
 import { Targets } from '../game/Targets';
 import { Slingshot } from '../game/Slingshot';
@@ -82,6 +83,12 @@ export class PlayScene extends Phaser.Scene {
   private calmFor = 0;
   private elimsThisShot = 0;
   private clouds: Phaser.GameObjects.Image[] = [];
+  private bg!: Phaser.GameObjects.Image;
+  private ground!: Phaser.GameObjects.Image;
+  private mascot!: Mascot;
+  /** Physics time scale: < 1 during a slow-motion moment. */
+  private timeScale = 1;
+  private slowFor = 0;
   private endLayer: Phaser.GameObjects.Container | null = null;
   private levelTimers: Phaser.Time.TimerEvent[] = [];
   private simTime = 0;
@@ -95,9 +102,10 @@ export class PlayScene extends Phaser.Scene {
   create() {
     this.matter.world.autoUpdate = false;
     this.matter.world.setGravity(0, 1);
-    this.add.image(0, 0, 'backdrop').setOrigin(0).setDepth(Z.sky);
+    this.bg = this.add.image(0, 0, 'backdrop').setOrigin(0).setDepth(Z.sky);
     this.clouds = [0, 1, 2, 0].map((k, i) =>
       this.add.image(200 + i * 520, 110 + (i % 2) * 120, `cloud${k}`).setDepth(Z.clouds).setScale(0.8 + (i % 3) * 0.2).setAlpha(0.95));
+    this.ground = this.add.image(0, GROUND_Y - 40, 'ground_meadow').setOrigin(0).setDepth(Z.ground);
     // Ground: wide static slab, top at GROUND_Y.
     this.matter.add.rectangle(W / 2, GROUND_Y + 150, W * 4, 300, {
       isStatic: true, friction: 0.9, frictionStatic: 1, restitution: 0.1, label: 'ground',
@@ -111,6 +119,7 @@ export class PlayScene extends Phaser.Scene {
     this.structure.onBreak = () => this.wakeAll();
     this.targets = new Targets(this, this.targetViews);
     this.sling = new Slingshot(this);
+    this.mascot = new Mascot(this);
     this.add.image(16, BAY_Y, 'bayTray').setOrigin(0, 0.5).setDepth(Z.bay - 2);
     this.hud = new Hud(this, {
       home: () => this.scene.start('menu'),
@@ -152,6 +161,8 @@ export class PlayScene extends Phaser.Scene {
     this.structure.build(this.level.blocks);
     this.targets.build(this.level.word, this.level.targets, this.level.dropY ?? DEFAULT_DROP_Y);
     this.hud.setLevel(this.levelIndex + 1, this.level.name);
+    this.setWorld(this.level.world ?? WORLDS[Math.min(WORLDS.length - 1, Math.floor(this.levelIndex / 4))]);
+    this.timeScale = 1; this.slowFor = 0;
     this.hud.setWord(this.level.word);
     this.bayViews.forEach((v, k) => {
       const ch = this.word.bay[k];
@@ -162,6 +173,19 @@ export class PlayScene extends Phaser.Scene {
     this.acc = 0; this.calmFor = 0; this.resolveTime = 0; this.elimsThisShot = 0;
     this.intro();
   }
+
+  private setWorld(world: World) {
+    const key = backdropKey(this, world);
+    this.bg.setTexture(key);
+    if (key !== 'backdrop') this.bg.setDisplaySize(1920, 1920 * this.bg.height / this.bg.width);
+    else this.bg.setScale(1);
+    this.ground.setTexture(`ground_${world}`);
+    // The painted skies have their own clouds.
+    for (const c of this.clouds) c.setVisible(key === 'backdrop');
+  }
+
+  /** Brief slow motion for a big moment (physics only; the UI keeps normal speed). */
+  private slowMo(seconds = 0.7, scale = 0.35) { this.timeScale = scale; this.slowFor = seconds; }
 
   private intro() {
     this.phase = 'intro';
@@ -238,6 +262,7 @@ export class PlayScene extends Phaser.Scene {
     this.sling.loaded = null;
     audio.select();
     audio.phoneme(ch, { interrupt: true });
+    this.mascot.react('select');
     const from = { x: bv.x, y: bv.y };
     this.tweens.addCounter({
       from: 0, to: 1, duration: 320, ease: 'Sine.easeInOut',
@@ -280,6 +305,7 @@ export class PlayScene extends Phaser.Scene {
     this.word.recordShot(letter, valid);
     if (valid) this.structure.armed = true;
     audio.launch();
+    this.mascot.react('launch');
     // Ammunition is never used up: the bay letter comes straight back.
     const bv = this.bayViews[k];
     this.later(250, () => { bv.setVisible(true); bv.squash = 0.6; });
@@ -416,6 +442,7 @@ export class PlayScene extends Phaser.Scene {
         this.sayImpact(s);
         const cx = body.position.x - nx * s.radius, cy = body.position.y - ny * s.radius;
         audio.boing();
+        this.mascot.react('decoy');
         this.fx.shield(cx, cy);
         this.fx.comic(cx, cy - 70, Phaser.Utils.Array.GetRandom(['BOING!', 'BOINK!', 'NOPE!', 'BOING!']), '#bfe9ff');
         this.targets.giggle();
@@ -467,6 +494,7 @@ export class PlayScene extends Phaser.Scene {
     for (const id of this.targets.step(0)) this.eliminate(id);
     for (const sh of [...this.shots]) this.removeShot(sh, true);
     if (this.word.complete) return; // completion already under way
+    if (this.elimsThisShot === 0) this.mascot.react('miss');
     this.phase = 'idle';
   }
 
@@ -477,7 +505,9 @@ export class PlayScene extends Phaser.Scene {
     const t = this.targets.list[id];
     const { x, y } = t.view;
     this.targets.detach(id);
+    this.mascot.react('hit');
     if (shatter) {
+      this.cameras.main.shake(140, 0.004);
       t.view.setVisible(false);
       this.fx.bubbleShatter(x, y, isVowel(t.letter));
       audio.bubbleBreak();
@@ -498,6 +528,7 @@ export class PlayScene extends Phaser.Scene {
       onUpdate: (tw) => { const p = curve.getPoint(tw.getValue() ?? 0); flyer.setPosition(p.x, p.y); },
       onComplete: () => { flyer.destroy(); this.flyers = this.flyers.filter((f) => f !== flyer); this.hud.fillSlot(id); this.fx.sparkle(dest.x, dest.y, 6); },
     });
+    if (this.elimsThisShot === 2) this.slowMo();
     if (this.elimsThisShot === 2) this.fx.comic(W / 2, 300, 'Double!', '#ffd84a', 84, undefined, true);
     if (this.elimsThisShot === 3) this.fx.comic(W / 2, 300, this.word.validShots === 1 ? 'ONE SHOT!' : 'Triple!', '#ff8fb8', 96, undefined, true);
     this.refreshBay();
@@ -518,6 +549,7 @@ export class PlayScene extends Phaser.Scene {
 
   private beginComplete() {
     this.phase = 'complete';
+    this.later(600, () => this.mascot.react('win'));
     if (this.loadedIndex >= 0) this.unload(true);
     const wait = () => {
       if (audio.voiceBusyFor() > 0.05) { this.later(120, wait); return; }
@@ -605,7 +637,8 @@ export class PlayScene extends Phaser.Scene {
 
   update(time: number, delta: number) {
     const dt = Math.min(delta, 100) / 1000;
-    this.acc += Math.min(delta, 100);
+    if (this.slowFor > 0) { this.slowFor -= dt; if (this.slowFor <= 0) this.timeScale = 1; }
+    this.acc += Math.min(delta, 100) * this.timeScale;
     let n = 0;
     while (this.acc >= STEP_MS && n < 4) { this.physicsStep(); this.acc -= STEP_MS; n++; }
     if (n === 4) this.acc = 0;
@@ -613,6 +646,7 @@ export class PlayScene extends Phaser.Scene {
     const t = time / 1000;
     this.structure.sync();
     this.sling.update(dt);
+    this.mascot.update(dt);
     this.targets.sync(t, dt);
     this.trailT += dt;
     for (const sh of this.shots) {
