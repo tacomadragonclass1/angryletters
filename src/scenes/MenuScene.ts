@@ -10,6 +10,8 @@ import { BubbleView } from '../render/BubbleView';
 import { backdropKey } from '../render/paint';
 import { GROUND_Y } from '../config';
 import { audio } from '../audio/AudioManager';
+import { TeacherWords } from '../logic/TeacherWords';
+import { openTeacherMenu } from '../ui/TeacherMenu';
 
 export class MenuScene extends Phaser.Scene {
   private bubbles: BubbleView[] = [];
@@ -37,6 +39,28 @@ export class MenuScene extends Phaser.Scene {
       v.x = W / 2 + (i - (word.length - 1) / 2) * 132; v.y = 268;
       this.bubbles.push(v);
       void isVowel;
+    });
+
+    // Teacher Menu: a small wooden button top-right, plus a line saying when a word list is on.
+    const listNote = this.add.text(W / 2, 368, '', {
+      fontFamily: UI.font, fontSize: '30px', fontStyle: '600', color: UI.cream, stroke: '#2b2140', strokeThickness: 8,
+    }).setOrigin(0.5).setDepth(Z.hud);
+    const showList = () => {
+      const n = TeacherWords.get().length;
+      listNote.setText(n ? `Teacher word list: ${n} word${n === 1 ? '' : 's'}` : '');
+    };
+    showList();
+    const tb = this.add.container(W - 150, 62).setDepth(Z.hud);
+    const tg = this.add.graphics();
+    tg.fillStyle(0x2b2140, 0.35).fillRoundedRect(-120, -36 + 6, 240, 72, 22);
+    tg.fillStyle(0xe8ab6c, 1).fillRoundedRect(-120, -36, 240, 72, 22);
+    tg.lineStyle(5, 0x6b3a1c, 1).strokeRoundedRect(-120, -36, 240, 72, 22);
+    tb.add([tg, this.add.text(0, 0, 'Teacher', { fontFamily: UI.font, fontSize: '36px', fontStyle: '700', color: '#4a2410' }).setOrigin(0.5)]);
+    tb.setSize(240, 72).setInteractive({ useHandCursor: true });
+    tb.on('pointerdown', () => {
+      audio.select();
+      this.input.enabled = false;
+      openTeacherMenu(() => { this.input.enabled = true; showList(); });
     });
 
     // Level cards: 6 × 2 wooden signs.

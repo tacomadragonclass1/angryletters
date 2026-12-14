@@ -75,6 +75,8 @@ export class AudioManager {
   }
 
   hasWord(w: string) { return !!this.manifest?.words[w]; }
+  /** Every word that has a recording. */
+  wordList(): string[] { return Object.keys(this.manifest?.words ?? {}).sort(); }
 
   private fileFor(kind: 'phoneme' | 'word', key: string): string | null {
     const m = this.manifest; if (!m) return null;
@@ -137,7 +139,7 @@ export class AudioManager {
   }
 
   phoneme(ch: string, opts?: { interrupt?: boolean; delay?: number }) { return this.voice('phoneme', ch, opts); }
-  word(w: string, opts?: { delay?: number }) { return this.voice('word', w, opts); }
+  word(w: string, opts?: { interrupt?: boolean; delay?: number }) { return this.voice('word', w, opts); }
   /** Seconds until the voice queue is empty. */
   voiceBusyFor() { return Math.max(0, this.voiceFree - this.ctx.currentTime); }
 

@@ -12,6 +12,7 @@ import {
   W, H, GROUND_Y, STEP_MS, CAT, Z, R_SHOT, R_BAY, R_TARGET, UI, isVowel,
 } from '../config';
 import { LEVELS } from '../data/levels';
+import { TeacherWords } from '../logic/TeacherWords';
 import { DEFAULT_DROP_Y, type LevelDef } from '../data/levelTypes';
 import { SHOT_BODY } from '../data/materials';
 import { WordState } from '../logic/WordState';
@@ -123,7 +124,7 @@ export class PlayScene extends Phaser.Scene {
     this.add.image(16, BAY_Y, 'bayTray').setOrigin(0, 0.5).setDepth(Z.bay - 2);
     this.hud = new Hud(this, {
       home: () => this.scene.start('menu'),
-      restart: () => this.loadLevel(this.levelIndex),
+      restart: () => this.loadLevel(this.levelIndex, true),
     });
 
     this.matter.world.on('collisionstart', (ev: Phaser.Physics.Matter.Events.CollisionStartEvent) => this.onCollisions(ev.pairs));
@@ -131,7 +132,7 @@ export class PlayScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => { if (this.phase === 'aiming') this.sling.moveAim(p.worldX, p.worldY); });
     this.input.on('pointerup', () => this.onUp());
     this.input.on('pointerupoutside', () => this.onUp());
-    this.input.keyboard?.on('keydown-R', () => this.loadLevel(this.levelIndex));
+    this.input.keyboard?.on('keydown-R', () => this.loadLevel(this.levelIndex, true));
     this.input.keyboard?.on('keydown-M', () => audio.toggleMute());
 
     this.exposeForTests();
@@ -140,9 +141,16 @@ export class PlayScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ level
 
-  loadLevel(i: number) {
+  /** `sameWord`: a restart keeps the word it had (only matters with a teacher word list). */
+  loadLevel(i: number, sameWord = false) {
     this.levelIndex = Phaser.Math.Wrap(i, 0, LEVELS.length);
-    this.level = LEVELS[this.levelIndex];
+    const base = LEVELS[this.levelIndex];
+    const word = sameWord && this.level?.id === base.id ? this.level.word : TeacherWords.next();
+    // Only words with a recording: anything else falls back to the level's own word.
+    this.level = word && word !== base.word && audio.hasWord(word)
+      ? { ...base, word, decoys: TeacherWords.decoysFor(word, base.decoys), bay: undefined }
+      : base;
+    void audio.preload([this.level.word]);
     for (const t of this.levelTimers) t.remove(false);
     this.levelTimers = [];
     this.tweens.killAll();
@@ -627,7 +635,7 @@ export class PlayScene extends Phaser.Scene {
       this.tweens.add({ targets: c, scale: 1, duration: 350, delay: 2300, ease: 'Back.easeOut' });
       return c;
     };
-    button(W / 2 - 330, 'Again', false, () => this.loadLevel(this.levelIndex));
+    button(W / 2 - 330, 'Again', false, () => this.loadLevel(this.levelIndex, true));
     const next = button(W / 2 + 60, 'Next ▶', true, () => this.loadLevel(this.levelIndex + 1));
     this.later(3200, () => { if (this.endLayer === layer) this.tweens.add({ targets: next, scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); });
     button(W / 2 + 400, 'Levels', false, () => this.scene.start('menu'));

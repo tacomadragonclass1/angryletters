@@ -47,6 +47,8 @@ export class Slingshot {
   aiming = false;
   private grab = { x: 0, y: 0 };
   private wobble = 0;
+  /** 0 = empty band strung straight across the fork, 1 = pouch open around a letter. */
+  private cradle = 0;
   loaded: BubbleView | null = null;
 
   constructor(scene: Phaser.Scene) {
@@ -128,6 +130,7 @@ export class Slingshot {
     if (this.loaded) {
       this.loaded.x = this.pouch.x; this.loaded.y = this.pouch.y;
     }
+    this.cradle += ((this.loaded || this.aiming ? 1 : 0) - this.cradle) * Math.min(1, dt * 14);
     this.drawBands();
     if (this.aiming) this.drawPreview();
   }
@@ -142,13 +145,22 @@ export class Slingshot {
       g.lineStyle(width * 0.3, 0xd0664a, 0.9); g.lineBetween(tip.x, tip.y - width * 0.25, p.x + pouchSide, p.y - width * 0.25);
     };
     this.bandsBack.clear(); this.bandsFront.clear();
-    band(this.bandsBack, this.tipBack, 22);
-    // Leather pouch cradling the bubble from behind.
+    const c = this.cradle, half = 22 * c;
+    band(this.bandsBack, this.tipBack, half);
+    // The rubber between the two pouch ends, so the band is one piece across
+    // the fork even with nothing loaded (a loaded letter covers it).
+    const mid = width * (1 - 0.3 * c);
+    this.bandsBack.lineStyle(mid + 4, 0x3a160b, 1).lineBetween(p.x - half - 2, p.y, p.x + half + 2, p.y);
+    this.bandsBack.lineStyle(mid, 0x9b3b26, 1).lineBetween(p.x - half - 2, p.y, p.x + half + 2, p.y);
+    // Leather pouch: a flat patch on the empty band, opening to cradle the bubble from behind.
     const ang = Math.atan2(p.y - this.rest.y, p.x - this.rest.x);
     const facing = Math.hypot(p.x - this.rest.x, p.y - this.rest.y) > 8 ? ang : Math.PI;
-    this.bandsBack.fillStyle(0x3a1d10, 1).fillEllipse(p.x + Math.cos(facing) * 30, p.y + Math.sin(facing) * 30, 34, 70);
-    this.bandsBack.fillStyle(0x6b3a22, 1).fillEllipse(p.x + Math.cos(facing) * 28, p.y + Math.sin(facing) * 28, 24, 58);
-    band(this.bandsFront, this.tipFront, -22);
+    const off = 30 * c, pw = 34 + (1 - c) * 26, ph = 70 - (1 - c) * 44;
+    const cx = p.x + Math.cos(facing) * off, cy = p.y + Math.sin(facing) * off;
+    this.bandsBack.fillStyle(0x3a1d10, 1).fillEllipse(cx, cy, pw, ph);
+    this.bandsBack.fillStyle(0x6b3a22, 1).fillEllipse(cx - Math.cos(facing) * 2 * c, cy - Math.sin(facing) * 2 * c, pw - 10, ph - 12);
+    // Front band stops at the pouch's edge rather than lying across the leather.
+    band(this.bandsFront, this.tipFront, -Math.max(half, (pw / 2 - 4) * (1 - c)));
   }
 
   /** Same integrator as Matter (fixed step, no air drag on the shot), so the dots are honest. */
